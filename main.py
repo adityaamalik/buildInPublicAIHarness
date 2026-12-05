@@ -22,8 +22,14 @@ with sync_playwright() as p:
     browser = p.chromium.launch(headless=False, slow_mo=1000)
     page = browser.new_page()
 
-    while True:
+    iteration = 0
+    max_iterations = 5
+
+    while iteration < max_iterations:
+        iteration+=1
+        print(f"Current iteration: {iteration}")
         llm_response = call_llm(messages, tools)
+        
         messages.append(llm_response.message)
         if not llm_response.message.tool_calls:
             print(llm_response.message.content)
@@ -43,7 +49,8 @@ with sync_playwright() as p:
             }
 
             messages.append(tool_message)
-    
+        if iteration == max_iterations:
+            print("Maximum iterations reached, more iterations are not allowed")
 
     
 
