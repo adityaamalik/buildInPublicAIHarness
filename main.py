@@ -3,6 +3,8 @@ from playwright.sync_api import sync_playwright
 from llm import call_llm
 from tool_schemas import navigate_tool, scroll_down_tool, take_screenshot_tool
 from prompts import BROWSER_AGENT_SYSTEM_PROMPT
+from validators import NavigateArguments, ScrollDownArguments, TakeScreenshotArguments, available_validators
+from pydantic import ValidationError
 
 tools = [navigate_tool, scroll_down_tool, take_screenshot_tool]
 
@@ -44,6 +46,8 @@ with sync_playwright() as p:
             arguments = tool_call.function.arguments
             selected_function = available_tools.get(function_name)
 
+            selected_validator = available_validators.get(function_name)
+            
             if not selected_function:
                 tool_error_message = {
                     "role": "tool",
@@ -53,12 +57,34 @@ with sync_playwright() as p:
 
                 messages.append(tool_error_message)
                 continue
+            
+            if not selected_validator:
+                tool_error_message = {
+                    "role": "tool",
+                    "tool_name": function_name,
+                    "content": "Tool rejected: No argument validator is registered for this tool. Execution was blocked."
+                }
+                messages.append(tool_error_message)
+                continue
+            
+            try:
+                validated = selected_validator.model_validate(arguments)
+                validated_arguments = validated.model_dump(mode="json")
+            except ValidationError as e:
+                invalid_arguments_error_message = {
+                    "role": "tool",
+                    "tool_name": function_name,
+                    "content": f"Tool '{function_name}' rejected due to invalid arguments: {e}. Tool was not executed."
+                }
+                print(invalid_arguments_error_message["content"])
+                messages.append(invalid_arguments_error_message)
+                continue
 
             try:
-                returned_value = selected_function(page, **arguments)
+                returned_value = selected_function(page, **validated_arguments)
             except Exception as e:
                 returned_value = (
-                    f"Tool '{function_name} failed: "
+                    f"Tool '{function_name}' failed: "
                     f"{type(e).__name__}: {e}"
                 )
 
@@ -77,3 +103,9 @@ with sync_playwright() as p:
     
 
 
+if __name__ == "__main__":
+    arguments = {"url": "https://dev.to"}
+    validated = NavigateArguments.model_validate(arguments)
+    validated_arguments = validated.model_dump(mode="json")
+
+    print(validated_arguments)
