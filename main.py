@@ -54,7 +54,14 @@ with sync_playwright() as p:
                 messages.append(tool_error_message)
                 continue
 
-            returned_value = selected_function(page, **arguments)
+            try:
+                returned_value = selected_function(page, **arguments)
+            except Exception as e:
+                returned_value = (
+                    f"Tool '{function_name} failed: "
+                    f"{type(e).__name__}: {e}"
+                )
+
             print(returned_value)
 
             tool_message = {
