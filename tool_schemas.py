@@ -51,3 +51,50 @@ take_screenshot_tool = {
         }
     }
 }
+
+document_tool_schemas = [
+    {
+        "type": "function",
+        "function": {
+            "name": "read_pdf",
+            "description": (
+                "Read a PDF document and return its text "
+                "with page numbers. Use this tool to analyse "
+                "candidate CVs and job descriptions."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "document_path": {
+                        "type": "string",
+                        "description": (
+                            "Relative path of the PDF document "
+                            "discovered using list_pdfs."
+                        )
+                    }
+                },
+                "required": ["document_path"]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "list_pdfs",
+            "description": (
+                "Discover available PDF documents in the supplied directory "
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "directory_path": {
+                        "type": "string",
+                        "enum": ["candidates", "jobs"],
+                        "description": "Directory containing PDF documents."
+                    }
+                },
+                "required": ["directory_path"]
+            }
+        }
+    }
+]

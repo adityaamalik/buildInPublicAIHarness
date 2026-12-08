@@ -32,3 +32,6 @@ logs/
 .vscode/
 .cursor/
 .idea/
+
+candidates/
+jobs/
